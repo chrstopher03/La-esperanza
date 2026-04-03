@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Buscar mi vehículo</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+body{font-family:'Inter',sans-serif;background:#f1f5f9;padding:20px;color:#0f172a;}
+.container{max-width:500px;margin:auto;padding:0 10px;}
+.card{background:#fff;padding:20px;border-radius:16px;box-shadow:0 10px 25px rgba(0,0,0,.05);margin-bottom:15px;}
+h2{font-size:20px;margin-bottom:15px;}
+input{width:100%;padding:14px;border-radius:12px;border:1px solid #e2e8f0;font-size:14px;outline:none;box-sizing:border-box;}
+input:focus{border-color:#2563eb;box-shadow:0 0 0 2px rgba(37,99,235,.1);}
+button{width:100%;padding:14px;border:none;border-radius:12px;background:#2563eb;color:#fff;font-weight:600;margin-top:12px;cursor:pointer;transition:.2s;}
+button:hover{background:#1d4ed8;}
+.result{margin-top:15px;}
+.vehicle-title{font-size:18px;font-weight:700;}
+.info{margin-top:8px;font-size:14px;}
+.info span{font-weight:600;}
+.estado{margin-top:12px;padding:8px 10px;border-radius:10px;font-size:13px;font-weight:600;display:inline-block;}
+.ok{background:#dcfce7;color:#166534}
+.warn{background:#fef9c3;color:#854d0e}
+.bad{background:#fee2e2;color:#991b1b}
+img{width:100%;border-radius:12px;margin-top:12px;cursor:pointer;}
+.viewer{position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,.9);display:none;justify-content:center;align-items:center;}
+.viewer img{max-width:90%;max-height:90%;border-radius:12px;}
+.empty{text-align:center;color:#64748b;font-size:14px;}
+.bottomNav {position: fixed;bottom: 0;left: 0;width: 100%;background: #2563eb;display: flex;justify-content: space-around;align-items: center;padding: 6px 0;box-shadow: 0 -2px 10px rgba(0,0,0,0.2);z-index: 999;border-top-left-radius: 12px;border-top-right-radius: 12px;}
+.bottomNav .navItem {text-decoration: none;color: #cbd5e1;font-size: 11px;display: flex;flex-direction: column;align-items: center;flex: 1;transition: 0.3s;}
+.bottomNav .navItem.active,.bottomNav .navItem:hover {color: #fff;}
+.bottomNav .navItem .icon {width: 24px;height: 24px;fill: currentColor;margin-bottom: 2px;}
+.icon{width: 24px;height: 24px;fill: currentColor;margin-bottom:4px;}
+</style>
+</head>
+<body>
+
+<div class="container">
+  <div class="card">
+    <h2>🔍 Buscar mi vehículo</h2>
+    <input id="placaBuscar" placeholder="Ej: MY1234">
+    <button onclick="buscar()">Buscar</button>
+  </div>
+  <div id="resultado" class="result"></div>
+</div>
+
+<div class="viewer" id="viewer" onclick="cerrarImagen()">
+  <img id="imgGrande">
+</div>
+
+<nav class="bottomNav">
+  <a href="index.html" class="navItem active">
+    <svg viewBox="0 0 24 24" class="icon">
+      <path d="M3 12l9-9 9 9v9a2 2 0 0 1-2 2h-4v-6H9v6H5a2 2 0 0 1-2-2z"/>
+    </svg>
+    <small>Inicio</small>
+  </a>
+  <a href="buscarMiVehiculo.html" class="navItem">
+    <svg viewBox="0 0 24 24" class="icon">
+      <path d="M11 19a8 8 0 1 1 5.293-14.293A8 8 0 0 1 11 19zm10 2l-5.2-5.2"/>
+    </svg>
+    <small>Buscar</small>
+  </a>
+  <a href="dmin.html" class="navItem">
+    <svg viewBox="0 0 24 24" class="icon">
+      <path d="M12 12c2.7 0 4.5-2.2 4.5-5S14.7 2 12 2 7.5 4.2 7.5 7 9.3 12 12 12zm0 2c-3 0-9 1.5-9 4.5V22h18v-3.5c0-3-6-4.5-9-4.5z"/>
+    </svg>
+    <small>Admin</small>
+  </a>
+</nav>
+
+<script>
+// Intentar obtener vehículos desde localStorage
+function getData(){
+  let vehiculos = JSON.parse(localStorage.getItem('vehiculos'));
+  
+  // Si no existen, crear datos por defecto (igual que index.html)
+  if(!vehiculos){
+    vehiculos = [
+      { placa: "MY1234", nombre: "Juan Pérez", marca: "Toyota", modelo: "Corolla", anio:"2018", color:"Rojo", vencimiento:"2026-05-10", imagen:"1.jpg"},
+      { placa: "AB5678", nombre: "Carlos López", marca:"Honda", modelo:"Civic", anio:"2020", color:"Negro", vencimiento:"2025-12-01", imagen:"img/auto2.jpg"}
+    ];
+    localStorage.setItem('vehiculos', JSON.stringify(vehiculos));
+  }
+  return vehiculos;
+}
+
+function buscar(){
+  let placa = document.getElementById('placaBuscar').value.trim().toUpperCase();
+  let lista = getData();
+  let cont = document.getElementById('resultado');
+
+  if(!placa){
+    cont.innerHTML = `<div class="card empty">⚠️ Ingresa una placa</div>`;
+    return;
+  }
+
+  let v = lista.find(x => x.placa.toUpperCase() === placa);
+  if(!v){
+    cont.innerHTML = `<div class="card empty">❌ Vehículo no encontrado</div>`;
+    return;
+  }
+
+  let hoy = new Date();
+  let venc = new Date(v.vencimiento);
+  let estado = "🟢 Vigente", clase="ok";
+
+  if(venc < hoy){ estado="🔴 Vencido"; clase="bad"; }
+  else{
+    let dias = Math.floor((venc - hoy)/(1000*60*60*24));
+    if(dias<=7){ estado=`⚠️ Por vencer (${dias} días)`; clase="warn"; }
+  }
+
+  cont.innerHTML = `
+    <div class="card">
+      <div class="vehicle-title">${v.placa}</div>
+      <div class="info"><span>Dueño:</span> ${v.nombre}</div>
+      <div class="info"><span>Marca:</span> ${v.marca}</div>
+      <div class="info"><span>Modelo:</span> ${v.modelo}</div>
+      <div class="info"><span>Año:</span> ${v.anio}</div>
+      <div class="info"><span>Color:</span> ${v.color}</div>
+      <div class="info"><span>Vence:</span> ${v.vencimiento}</div>
+      <div class="estado ${clase}">${estado}</div>
+      <img src="${v.imagen}" alt="Imagen de ${v.placa}" onclick="verImagen('${v.imagen}')">
+    </div>
+  `;
+}
+
+function verImagen(src){
+  document.getElementById('imgGrande').src = src;
+  document.getElementById('viewer').style.display='flex';
+}
+
+function cerrarImagen(){ document.getElementById('viewer').style.display='none'; }
+
+document.getElementById('placaBuscar').addEventListener('keyup', function(e){
+  if(e.key==='Enter') buscar();
+});
+</script>
+
+</body>
+</html>

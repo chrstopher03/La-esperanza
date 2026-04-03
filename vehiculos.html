@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Vehículos registrados</title>
+
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+
+<style>
+body{
+  font-family:'Inter',sans-serif;
+  background:#f1f5f9;
+  padding:20px;
+  color:#0f172a;
+}
+
+.container{
+  max-width:500px;
+  margin:auto;
+  padding:0 10px; /* 👈 evita que se pegue a los lados */
+}
+
+.card{
+  background:#fff;
+  padding:20px;
+  border-radius:16px;
+  box-shadow:0 10px 25px rgba(255, 255, 255, 0.05);
+  margin-bottom:15px;
+}
+
+h2{
+  font-size:20px;
+  margin-bottom:15px;
+}
+
+/* 🔥 AQUÍ EL FIX IMPORTANTE */
+input{
+  width:100%;
+  padding:14px;
+  border-radius:12px;
+  border:1px solid #e2e8f0;
+  font-size:14px;
+  outline:none;
+  box-sizing:border-box; /* 👈 evita que se salga */
+}
+
+input:focus{
+  border-color:#2563eb;
+  box-shadow:0 0 0 2px rgba(37,99,235,.1);
+}
+
+button{
+  width:100%;
+  padding:14px;
+  border:none;
+  border-radius:12px;
+  background:#2563eb;
+  color:#fff;
+  font-weight:600;
+  margin-top:12px;
+  cursor:pointer;
+  transition:.2s;
+}
+
+button:hover{
+  background:#1d4ed8;
+}
+button:hover{
+  background:#1d4ed8;
+}
+
+.result{
+  margin-top:15px;
+}
+
+.vehicle-title{
+  font-size:18px;
+  font-weight:700;
+}
+
+.info{
+  margin-top:8px;
+  font-size:14px;
+}
+
+.info span{
+  font-weight:600;
+}
+
+.estado{
+  margin-top:12px;
+  padding:8px 10px;
+  border-radius:10px;
+  font-size:13px;
+  font-weight:600;
+  display:inline-block;
+}
+
+.ok{background:#dcfce7;color:#166534}
+.warn{background:#fef9c3;color:#854d0e}
+.bad{background:#fee2e2;color:#991b1b}
+
+img{
+  width:100%;
+  border-radius:12px;
+  margin-top:12px;
+  cursor:pointer;
+}
+
+.viewer{
+  position:fixed;
+  top:0;left:0;
+  width:100%;height:100%;
+  background:rgba(0,0,0,.9);
+  display:none;
+  justify-content:center;
+  align-items:center;
+}
+
+.viewer img{
+  max-width:90%;
+  max-height:90%;
+  border-radius:12px;
+}
+
+.empty{
+  text-align:center;
+  color:#64748b;
+  font-size:14px;
+}
+
+
+/* ====== BARRA INFERIOR FIJA ABAJO ====== */
+.bottomNav {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  background: #2563eb;
+  display: flex;
+  justify-content: space-around;
+  align-items: center;
+  padding: 6px 0;
+  box-shadow: 0 -2px 10px rgba(0,0,0,0.2);
+  z-index: 999;
+  border-top-left-radius: 12px;
+  border-top-right-radius: 12px;
+}
+.bottomNav .navItem {
+  text-decoration: none;
+  color: #cbd5e1;
+  font-size: 11px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  flex: 1;
+  transition: 0.3s;
+}
+.bottomNav .navItem.active,
+.bottomNav .navItem:hover {
+  color: #fff;
+}
+.bottomNav .navItem .icon {
+  width: 24px;
+  height: 24px;
+  fill: currentColor;
+  margin-bottom: 2px;
+}
+.icon{
+  width: 24px;
+  height: 24px;
+  fill: currentColor;
+  margin-bottom:4px;
+}
+
+.grid{
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(250px,1fr));
+  gap:15px;
+}
+.estado{
+  margin-top:8px;
+  padding:6px 10px;
+  border-radius:8px;
+  font-size:12px;
+  font-weight:600;
+  display:inline-block;
+}
+
+.ok{
+  background:#22c55e;
+}
+
+.bad{
+  background:#ef4444;
+}
+.card{
+  background:#ffffff;
+  padding:15px;
+  border-radius:15px;
+  transition:.2s;
+}
+
+.card:hover{
+  transform:scale(1.02);
+}
+
+img{
+  width:100%;
+  border-radius:10px;
+  margin-bottom:10px;
+}
+
+.title{
+  font-weight:700;
+  font-size:16px;
+}
+
+.info{
+  font-size:13px;
+  margin-top:5px;
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+  <h2>🚗 Vehículos registrados</h2>
+
+  <div id="lista" class="grid"></div>
+</div>
+
+<script>
+
+// 🔥 AQUÍ EDITAS TODO
+const vehiculos = [
+  {
+    placa: "M 293252",
+    nombre: "MARTHA ESTRADA JIMENEZ",
+    marca: "HYUNDAI",
+    modelo: "ELANTRA",
+    anio: "2014",
+    color: "Rojo",
+    vencimiento: "2027-03-25",
+    imagen: "1.jpg"
+  },
+  {
+    placa: "AB5678",
+    nombre: "Carlos López",
+    marca: "Honda",
+    modelo: "Civic",
+    anio: "2020",
+    color: "Negro",
+    vencimiento: "2025-12-01",
+    imagen: "img/auto2.jpg"
+  }
+];
+
+// guardar para buscador
+localStorage.setItem('vehiculos', JSON.stringify(vehiculos));
+
+// 🔥 FUNCIÓN PARA ESTADO
+function estadoVehiculo(fecha){
+  let hoy = new Date();
+  let venc = new Date(fecha);
+
+  if(venc >= hoy){
+    return {texto:"🟢 Vigente", clase:"ok"};
+  }else{
+    return {texto:"🔴 No vigente", clase:"bad"};
+  }
+}
+
+function mostrar(){
+  let cont = document.getElementById('lista');
+  cont.innerHTML = "";
+
+  vehiculos.forEach(v=>{
+
+    let estado = estadoVehiculo(v.vencimiento);
+
+    cont.innerHTML += `
+      <div class="card">
+        <img src="${v.imagen}">
+
+        <div class="title">${v.placa}</div>
+
+        <div class="info"><b>Dueño:</b> ${v.nombre}</div>
+        <div class="info"><b>Marca:</b> ${v.marca}</div>
+        <div class="info"><b>Modelo:</b> ${v.modelo}</div>
+        <div class="info"><b>Año:</b> ${v.anio}</div>
+        <div class="info"><b>Color:</b> ${v.color}</div>
+        <div class="info"><b>Vence:</b> ${v.vencimiento}</div>
+
+        <div class="estado ${estado.clase}">
+          ${estado.texto}
+        </div>
+      </div>
+    `;
+  });
+}
+
+mostrar();
+
+</script>
+
+
+</body>
+</html>

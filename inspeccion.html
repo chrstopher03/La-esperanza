@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Agendar Cita</title>
+
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css" rel="stylesheet">
+
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'Inter',sans-serif;background:#f1f5f9;color:#0f172a}
+
+.container{padding:20px;max-width:500px;margin:auto}
+
+.title{font-size:24px;font-weight:700;margin-bottom:5px}
+.sub{color:#64748b;margin-bottom:20px}
+
+.card{
+  background:#fff;
+  padding:18px;
+  border-radius:16px;
+  box-shadow:0 10px 25px rgba(0,0,0,.05);
+}
+
+input, select{
+  width:100%;
+  padding:12px;
+  border-radius:10px;
+  border:1px solid #e2e8f0;
+  margin-top:8px;
+  margin-bottom:15px;
+  font-size:14px;
+}
+
+button{
+  width:100%;
+  padding:14px;
+  border:none;
+  border-radius:12px;
+  background:#2563eb;
+  color:#fff;
+  font-weight:600;
+  cursor:pointer;
+}
+
+/* 🔥 MODAL */
+.modal{
+  position:fixed;
+  top:0;left:0;
+  width:100%;height:100%;
+  background:rgba(0,0,0,.5);
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  opacity:0;
+  pointer-events:none;
+  transition:.3s;
+}
+
+.modal.active{
+  opacity:1;
+  pointer-events:auto;
+}
+
+.modal-box{
+  background:#fff;
+  padding:20px;
+  border-radius:16px;
+  width:90%;
+  max-width:350px;
+  text-align:center;
+  animation:pop .3s ease;
+}
+
+@keyframes pop{
+  from{transform:scale(.8);opacity:0}
+  to{transform:scale(1);opacity:1}
+}
+
+.modal-box h3{margin-bottom:10px}
+.modal-box p{font-size:14px;color:#475569;margin-bottom:15px}
+
+.modal-buttons{display:flex;gap:10px}
+.modal-buttons button{flex:1}
+
+.btn-cancel{background:#e2e8f0;color:#0f172a}
+.btn-ok{background:#2563eb;color:#fff}
+
+/* 🎯 ESTILO CALENDARIO */
+.flatpickr-day.disabled,
+.flatpickr-day.flatpickr-disabled{
+  background:#fee2e2 !important;
+  color:#991b1b !important;
+}
+
+
+/* ====== BARRA INFERIOR FIJA ABAJO ====== */
+.bottomNav {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  background: #2563eb;
+  display: flex;
+  justify-content: space-around;
+  align-items: center;
+  padding: 6px 0;
+  box-shadow: 0 -2px 10px rgba(0,0,0,0.2);
+  z-index: 999;
+  border-top-left-radius: 12px;
+  border-top-right-radius: 12px;
+}
+.bottomNav .navItem {
+  text-decoration: none;
+  color: #cbd5e1;
+  font-size: 11px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  flex: 1;
+  transition: 0.3s;
+}
+.bottomNav .navItem.active,
+.bottomNav .navItem:hover {
+  color: #fff;
+}
+.bottomNav .navItem .icon {
+  width: 24px;
+  height: 24px;
+  fill: currentColor;
+  margin-bottom: 2px;
+}
+.icon{
+  width: 24px;
+  height: 24px;
+  fill: currentColor;
+  margin-bottom:4px;
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+  <div class="title">Agendar Cita</div>
+  <div class="sub">Completa tus datos correctamente</div>
+
+  <div class="card">
+
+    <label>Nombre completo</label>
+    <input type="text" id="nombre">
+
+    <label>Apellidos</label>
+    <input type="text" id="apellidos">
+
+    <label>Marca del vehículo</label>
+    <select id="marca">
+      <option value="">Selecciona una marca</option>
+      <option>Toyota</option>
+      <option>Hyundai</option>
+      <option>Kia</option>
+      <option>Nissan</option>
+      <option>Honda</option>
+      <option>Mazda</option>
+      <option>Chevrolet</option>
+      <option>Ford</option>
+      <option>Suzuki</option>
+      <option>Mitsubishi</option>
+      <option>Isuzu</option>
+      <option>Volkswagen</option>
+      <option>BMW</option>
+      <option>Mercedes-Benz</option>
+      <option>Otro</option>
+    </select>
+
+    <label>Fecha</label>
+    <input type="text" id="fecha" placeholder="Selecciona fecha">
+
+    <label>Hora</label>
+    <input type="time" id="hora">
+
+    <button onclick="enviar()">Solicitar cita</button>
+
+  </div>
+
+</div>
+
+<!-- MODAL -->
+<div class="modal" id="modal">
+  <div class="modal-box">
+    <h3 id="modalTitulo"></h3>
+    <p id="modalTexto"></p>
+    <div class="modal-buttons">
+      <button class="btn-cancel" onclick="cerrarModal()">Cancelar</button>
+      <button class="btn-ok" onclick="confirmar()">Continuar</button>
+    </div>
+  </div>
+</div>
+
+<nav class="bottomNav">
+  <a href="index.html" class="navItem active">
+    <svg viewBox="0 0 24 24" class="icon">
+      <path d="M3 12l9-9 9 9v9a2 2 0 0 1-2 2h-4v-6H9v6H5a2 2 0 0 1-2-2z"/>
+    </svg>
+    <small>Inicio</small>
+  </a>
+  <a href="buscarMiVehiculo.html" class="navItem">
+    <svg viewBox="0 0 24 24" class="icon">
+      <path d="M11 19a8 8 0 1 1 5.293-14.293A8 8 0 0 1 11 19zm10 2l-5.2-5.2"/>
+    </svg>
+    <small>Buscar</small>
+  </a>
+  <a href="dmin.html" class="navItem">
+    <svg viewBox="0 0 24 24" class="icon">
+      <path d="M12 12c2.7 0 4.5-2.2 4.5-5S14.7 2 12 2 7.5 4.2 7.5 7 9.3 12 12 12zm0 2c-3 0-9 1.5-9 4.5V22h18v-3.5c0-3-6-4.5-9-4.5z"/>
+    </svg>
+    <small>Admin</small>
+  </a>
+</nav>
+<script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
+
+<script>
+// 📅 CALENDARIO PRO
+flatpickr("#fecha", {
+  minDate: "today",
+  dateFormat: "Y-m-d",
+  disable: [
+    function(date) {
+      return date.getDay() === 0;
+    }
+  ],
+  onChange: function(selectedDates) {
+    let fecha = selectedDates[0];
+    if(fecha && fecha.getDay() === 0){
+      mostrarSimple("❌ No disponible", "No se permiten citas los domingos");
+      document.getElementById("fecha").value = "";
+    }
+  }
+});
+
+function validarTexto(texto){
+  return /^[A-Za-zÁÉÍÓÚáéíóúñÑ ]{3,}$/.test(texto);
+}
+
+function validarHora(hora){
+  let [h] = hora.split(":");
+  h = parseInt(h);
+  return h >= 8 && h <= 17;
+}
+
+// MODAL
+let accionConfirmar = null;
+
+function mostrarModal(titulo, texto, callback){
+  document.getElementById("modalTitulo").innerText = titulo;
+  document.getElementById("modalTexto").innerText = texto;
+  document.getElementById("modal").classList.add("active");
+  accionConfirmar = callback;
+}
+
+function cerrarModal(){
+  document.getElementById("modal").classList.remove("active");
+}
+
+function confirmar(){
+  cerrarModal();
+  if(accionConfirmar) accionConfirmar();
+}
+
+function mostrarSimple(titulo, texto){
+  document.getElementById("modalTitulo").innerText = titulo;
+  document.getElementById("modalTexto").innerText = texto;
+  document.getElementById("modal").classList.add("active");
+
+  document.querySelector(".modal-buttons").innerHTML = 
+    '<button class="btn-ok" onclick="cerrarModal()">Aceptar</button>';
+}
+
+function enviar(){
+  let nombre=document.getElementById('nombre').value.trim();
+  let apellidos=document.getElementById('apellidos').value.trim();
+  let marca=document.getElementById('marca').value;
+  let fecha=document.getElementById('fecha').value;
+  let hora=document.getElementById('hora').value;
+
+  if(!validarTexto(nombre) || !validarTexto(apellidos) || !marca || !fecha || !hora){
+    mostrarSimple("⚠️ Error", "Completa todos los campos correctamente");
+    return;
+  }
+
+  if(!validarHora(hora)){
+    mostrarSimple("⏰ Horario inválido", "Solo de 8:00 AM a 5:00 PM");
+    return;
+  }
+
+  mostrarModal(
+    "⚠️ IMPORTANTE",
+    "Debes enviar fotos de tu cédula y circulación (ambos lados)",
+    function(){
+      
+      let citas = JSON.parse(localStorage.getItem("citas")) || [];
+
+      let nuevaCita = {
+        nombre: nombre + " " + apellidos,
+        marca,
+        fecha,
+        hora,
+        estado: "Pendiente"
+      };
+
+      citas.push(nuevaCita);
+      localStorage.setItem("citas", JSON.stringify(citas));
+
+      mostrarSimple("✅ Listo", "Cita agendada correctamente");
+
+      let mensaje = `📅 Nueva cita%0A👤 ${nuevaCita.nombre}%0A🚘 ${marca}%0A📆 ${fecha}%0A⏰ ${hora}`;
+      let numero = "5058350304";
+
+      window.open(`https://wa.me/${numero}?text=${mensaje}`, "_blank");
+    }
+  );
+}
+</script>
+
+</body>
+</html>

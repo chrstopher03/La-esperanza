@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Taller App PRO+</title>
+
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/qrcode/build/qrcode.min.js"></script>
+
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Inter',sans-serif;background:#f1f5f9;color:#0f172a}
+.screen{display:none;min-height:100vh;padding:20px 16px 90px}
+.active{display:block;animation:fade .25s ease}
+@keyframes fade{from{opacity:.4}to{opacity:1}}
+
+.header{font-size:22px;font-weight:700}
+.sub{color:#64748b;margin:6px 0 16px}
+
+.card{background:#fff;border-radius:18px;padding:16px;margin-bottom:12px;box-shadow:0 10px 25px rgba(0,0,0,.06)}
+
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.stat{padding:14px;border-radius:14px;background:#0ea5e9;color:#fff}
+.stat.alt{background:#22c55e}
+.stat.warn{background:#f59e0b}
+.stat h3{font-size:18px}
+.stat p{font-size:12px;opacity:.9}
+
+.btn{width:100%;padding:13px;border:none;border-radius:12px;font-weight:600;margin-top:10px;cursor:pointer}
+.primary{background:#2563eb;color:#fff}
+.secondary{background:#e2e8f0}
+.danger{background:#ef4444;color:#fff}
+
+input,select{width:100%;padding:13px;border-radius:12px;border:1px solid #e2e8f0;margin-top:10px}
+
+.row{display:flex;gap:8px}
+.row .btn{margin-top:0}
+
+.list-item{display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid #f1f5f9}
+.badge{font-size:11px;background:#dcfce7;color:#16a34a;padding:4px 8px;border-radius:10px}
+
+.nav{position:fixed;bottom:0;left:0;width:100%;background:#fff;display:flex;box-shadow:0 -5px 20px rgba(0,0,0,.06)}
+.nav button{flex:1;border:none;padding:12px;background:none;font-weight:600;color:#64748b}
+
+.toast{position:fixed;bottom:80px;left:50%;transform:translateX(-50%);background:#0f172a;color:#fff;padding:10px 16px;border-radius:12px;display:none}
+
+img.preview{width:100%;border-radius:12px;margin-top:10px;cursor:pointer}
+
+.viewer{
+position:fixed;
+top:0;left:0;
+width:100%;height:100%;
+background:rgba(0,0,0,.9);
+display:none;
+justify-content:center;
+align-items:center;
+z-index:999;
+}
+.viewer img{
+max-width:90%;
+max-height:90%;
+border-radius:12px;
+}
+</style>
+</head>
+
+<body>
+
+<!-- HOME DASHBOARD (NO TOCADO) -->
+<div id="home" class="screen active">
+  <div class="header">Dashboard</div>
+  <div class="sub">Control de vehículos y servicios</div>
+
+  <div class="grid">
+    <div class="stat"><h3 id="totalVehiculos">0</h3><p>Vehículos</p></div>
+    <div class="stat alt"><h3 id="citas">0</h3><p>Citas</p></div>
+    <div class="stat warn"><h3 id="seguros">0</h3><p>Seguros</p></div>
+    <div class="stat"><h3 id="activos">0</h3><p>Activos</p></div>
+  </div>
+
+  <div class="card">
+    <button class="btn primary" onclick="go('registro')">Registrar vehículo</button>
+    <button class="btn secondary" onclick="go('buscar')">Buscar por placa</button>
+  </div>
+
+  <div class="card">
+    <div class="header" style="font-size:16px">Últimos vehículos</div>
+    <div id="listaVehiculos"></div>
+  </div>
+</div>
+
+<!-- REGISTRO -->
+<div id="registro" class="screen">
+  <div class="header">Nuevo vehículo</div>
+  <div class="card">
+
+    <input id="nombre" placeholder="Nombre del dueño">
+    <input id="cedula" placeholder="Cédula">
+    <input id="placa" placeholder="Placa">
+
+    <input id="motor" placeholder="Motor">
+    <input id="chasis" placeholder="Chasis">
+    <input id="serie" placeholder="Serie hoja">
+
+    <input id="marca" placeholder="Marca">
+    <input id="modelo" placeholder="Modelo">
+    <input id="anio" placeholder="Año">
+    <input id="color" placeholder="Color">
+
+    <select id="tipoVehiculo">
+      <option value="">Tipo</option>
+      <option>Liviano</option>
+      <option>Pesado</option>
+    </select>
+
+    <select id="uso">
+      <option value="">Uso</option>
+      <option>Privado</option>
+      <option>Publico</option>
+    </select>
+
+    <input type="date" id="fechaInspeccion">
+
+    <input type="file" id="imagen" accept="image/*">
+
+    <button class="btn primary" onclick="guardar()">Guardar</button>
+  </div>
+</div>
+
+<!-- BUSCAR -->
+<div id="buscar" class="screen">
+  <div class="header">Buscar</div>
+  <div class="card">
+    <input id="buscarPlaca" placeholder="Ej: MY1234">
+    <button class="btn primary" onclick="buscarVehiculo()">Buscar</button>
+  </div>
+</div>
+
+<!-- PANEL -->
+<div id="panel" class="screen">
+  <div class="header">Vehículo</div>
+  <div class="card">
+    <p id="p_nombre"></p>
+    <p id="p_placa"></p>
+    <p id="p_modelo"></p>
+    <p id="p_correo"></p>
+    <p id="p_extra"></p>
+
+    <img id="imgVehiculo" class="preview" onclick="verImagen()">
+
+    <span class="badge" id="estado"></span>
+
+    <div class="row" style="margin-top:10px">
+      <button class="btn primary" onclick="go('agenda')">Cita</button>
+      <button class="btn secondary" onclick="go('qr')">QR</button>
+    </div>
+
+    <button class="btn danger" onclick="eliminarVehiculo()">Eliminar</button>
+  </div>
+</div>
+
+<!-- AGENDA -->
+<div id="agenda" class="screen">
+  <div class="header">Agendar cita</div>
+  <div class="card">
+    <input type="date" id="fecha">
+    <input type="time" id="hora">
+    <button class="btn primary" onclick="cita()">Confirmar</button>
+  </div>
+</div>
+
+<!-- QR -->
+<div id="qr" class="screen">
+  <div class="header">Código QR</div>
+  <div class="card center">
+    <canvas id="qrcode"></canvas>
+  </div>
+</div>
+
+<div class="viewer" id="viewer" onclick="cerrarImagen()">
+  <img id="imgGrande">
+</div>
+
+<div class="toast" id="toast"></div>
+
+<div class="nav">
+  <button onclick="go('home')">Inicio</button>
+  <button onclick="go('buscar')">Buscar</button>
+  <button onclick="go('registro')">Registrar</button>
+</div>
+
+<script>
+let currentVehiculo=null;
+
+function go(id){
+document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+document.getElementById(id).classList.add('active');
+if(id==='home') renderHome();
+}
+
+function toast(msg){
+const t=document.getElementById('toast');
+t.innerText=msg;
+t.style.display='block';
+setTimeout(()=>t.style.display='none',2000);
+}
+
+function getData(){
+return JSON.parse(localStorage.getItem('vehiculos'))||[];
+}
+
+function setData(data){
+localStorage.setItem('vehiculos',JSON.stringify(data));
+}
+
+function guardar(){
+let lista=getData();
+
+if(lista.find(v=>v.placa===placa.value.toUpperCase())){
+toast('Placa ya registrada'); return;
+}
+
+let fecha=new Date(fechaInspeccion.value);
+let venc=new Date(fecha);
+
+if(uso.value==="Publico"){
+venc.setMonth(venc.getMonth()+6);
+}else{
+venc.setFullYear(venc.getFullYear()+1);
+}
+
+venc.setDate(venc.getDate()-1);
+
+let reader=new FileReader();
+reader.onload=function(e){
+
+let data={
+nombre:nombre.value,
+cedula:cedula.value,
+placa:placa.value.toUpperCase(),
+motor:motor.value,
+chasis:chasis.value,
+serie:serie.value,
+marca:marca.value,
+modelo:modelo.value,
+anio:anio.value,
+color:color.value,
+tipo:tipoVehiculo.value,
+uso:uso.value,
+fecha:fechaInspeccion.value,
+vencimiento:venc.toISOString().split('T')[0],
+imagen:e.target.result
+};
+
+lista.unshift(data);
+setData(lista);
+
+toast('Guardado');
+go('home');
+};
+
+if(imagen.files[0]){
+reader.readAsDataURL(imagen.files[0]);
+}else{
+toast('Sube una imagen');
+}
+}
+
+function buscarVehiculo(){
+let lista=getData();
+let v=lista.find(x=>x.placa===buscarPlaca.value.toUpperCase());
+if(!v){toast('No encontrado');return}
+
+currentVehiculo=v;
+
+let hoy=new Date();
+let venc=new Date(v.vencimiento);
+let estadoTxt="🟢 Vigente";
+
+if(venc<hoy){
+estadoTxt="🔴 Vencido";
+}else{
+let dias=Math.floor((venc-hoy)/(1000*60*60*24));
+if(dias<=7) estadoTxt="🟡 Por vencer ("+dias+" días)";
+}
+
+p_nombre.innerText='Dueño: '+v.nombre;
+p_placa.innerText='Placa: '+v.placa;
+p_modelo.innerText='Modelo: '+v.modelo;
+p_correo.innerText='Marca: '+v.marca;
+
+p_extra.innerText='Vence: '+v.vencimiento;
+
+estado.innerText=estadoTxt;
+
+imgVehiculo.src=v.imagen;
+
+QRCode.toCanvas(document.getElementById('qrcode'), v.placa);
+
+go('panel');
+}
+
+function verImagen(){
+imgGrande.src=imgVehiculo.src;
+viewer.style.display='flex';
+}
+
+function cerrarImagen(){
+viewer.style.display='none';
+}
+
+function eliminarVehiculo(){
+let lista=getData();
+lista=lista.filter(v=>v.placa!==currentVehiculo.placa);
+setData(lista);
+toast('Eliminado');
+go('home');
+}
+
+function cita(){
+toast('Cita confirmada');
+}
+
+function renderHome(){
+let lista=getData();
+totalVehiculos.innerText=lista.length;
+citas.innerText=lista.length;
+seguros.innerText=lista.length;
+activos.innerText=lista.length;
+
+listaVehiculos.innerHTML='';
+lista.slice(0,5).forEach(v=>{
+listaVehiculos.innerHTML+=`<div class="list-item"><span>${v.placa}</span><button onclick="quickView('${v.placa}')">Ver</button></div>`;
+});
+}
+
+function quickView(p){
+buscarPlaca.value=p;
+buscarVehiculo();
+}
+
+renderHome();
+</script>
+
+</body>
+</html>
